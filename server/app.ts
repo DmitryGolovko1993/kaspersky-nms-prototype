@@ -9,7 +9,7 @@ import type {EventFilters,NmsEvent} from '../shared/types.js';
 
 export function createApplication(options:{diagnosticsDir?:string;fullDataset?:boolean;deploymentDelayMs?:number}={}) {
   const diagnostics = new Diagnostics(options.diagnosticsDir || join(process.env.LOCALAPPDATA || homedir(),'KasperskyNMSPrototype','diagnostics'));
-  const domain = createDomain({fullDataset:options.fullDataset??false,deploymentDelayMs:options.deploymentDelayMs??2000,onAction:a=>diagnostics.record(a)});
+  const domain = createDomain({fullDataset:options.fullDataset??true,deploymentDelayMs:options.deploymentDelayMs??2000,onAction:a=>diagnostics.record(a)});
   const app=express();
   app.disable('x-powered-by');
   app.use((req,res,next)=>{
@@ -38,7 +38,7 @@ export function createApplication(options:{diagnosticsDir?:string;fullDataset?:b
   app.patch('/api/ui',(req,res)=>{domain.updatePreferences(req.body);res.json(state());});
   app.get('/api/events',async(req,res)=>{await failLoad('events');res.json(domain.queryEvents(filters(req),Number(req.query.page||domain.state.ui.page),req.query.sort==='asc'?'asc':req.query.sort==='desc'?'desc':domain.state.ui.sort));});
   app.get('/api/events/:id',(req,res)=>{const event=domain.getEvent(String(req.params.id));if(!event) throw new DomainError(404,'NOT_FOUND','Событие не найдено.');res.json(event);});
-  app.get('/api/dashboard',async(req,res)=>{await failLoad('dashboard');res.json(domain.dashboard(req.query.tab==='traffic'?'traffic':'security',filters(req)));});
+  app.get('/api/dashboard',async(req,res)=>{await failLoad('dashboard');res.json(domain.dashboard(req.query.tab==='traffic'?'traffic':'security',req.query.filters?filters(req):domain.state.ui.analyticsFilters));});
   app.get('/api/rules',(_req,res)=>res.json(domain.state.policy.rules));
   app.get('/api/rules/:id',(req,res)=>{const rule=domain.getRule(String(req.params.id));if(!rule) throw new DomainError(404,'NOT_FOUND','Правило не найдено.');res.json(rule);});
   app.put('/api/rules/:id',(req,res)=>{domain.saveRule(String(req.params.id),req.body.rule,req.body.expectedVersion,req.body.requestKey||res.locals.requestId,res.locals.requestId);res.json(state());});

@@ -1,0 +1,121 @@
+{
+  "timestamp": "2026-11-12T16:35:18.742Z",
+  "releaseVersion": "0.2.0",
+  "environment": {
+    "os": "win32",
+    "osRelease": "10.0.26300",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "logicalProcessors": 32,
+    "memoryGiB": 48,
+    "node": "v24.22.1",
+    "browser": null
+  },
+  "processRestart": {
+    "passed": true,
+    "details": "Two separate Node child processes: save/apply in first; reset and prior diagnostics in second; F5 not simulated"
+  },
+  "dataset": {
+    "events": 10000,
+    "rules": 100,
+    "devices": 3
+  },
+  "measurementScope": "Loopback HTTP roundtrip and payload decoding after server ready; does not measure browser rendering or user interaction",
+  "metrics": {
+    "mainScreenPayload": {
+      "samplesMs": [
+        33.79,
+        18.67,
+        17.51,
+        17.09,
+        16.83,
+        17.5,
+        17.08,
+        16.85,
+        17.65,
+        17.03
+      ],
+      "medianMs": 17.3,
+      "maximumMs": 33.79,
+      "targetMs": 3000,
+      "underTarget": 10
+    },
+    "filter": {
+      "samplesMs": [
+        1.81,
+        1.3,
+        1.46,
+        1.27,
+        1.29,
+        1.27,
+        1.33,
+        1.26,
+        1.2,
+        1.26
+      ],
+      "medianMs": 1.28,
+      "maximumMs": 1.81,
+      "targetMs": 1000,
+      "underTarget": 10
+    },
+    "page": {
+      "samplesMs": [
+        10.74,
+        10.79,
+        10.78,
+        11.29,
+        10.94,
+        10.7,
+        10.96,
+        11.27,
+        10.98,
+        11.2
+      ],
+      "medianMs": 10.95,
+      "maximumMs": 11.29,
+      "targetMs": 1000,
+      "underTarget": 10
+    },
+    "card": {
+      "samplesMs": [
+        1.05,
+        0.75,
+        0.63,
+        0.59,
+        0.55,
+        0.57,
+        0.53,
+        0.5,
+        0.5,
+        0.51
+      ],
+      "medianMs": 0.56,
+      "maximumMs": 1.05,
+      "targetMs": 1000,
+      "underTarget": 10
+    },
+    "csv10000": {
+      "samplesMs": [
+        44.57,
+        43.37,
+        46.44,
+        41.05,
+        40.11,
+        39.37,
+        39.61,
+        39.03,
+        39.73,
+        39.31
+      ],
+      "medianMs": 39.92,
+      "maximumMs": 46.44,
+      "targetMs": 3000,
+      "underTarget": 10
+    }
+  },
+  "assets": {
+    "externalResourceReferences": [],
+    "scope": "Static HTML/CSS and literal network calls; not a browser network trace"
+  },
+  "browserAcceptance": "UNVERIFIED"
+}

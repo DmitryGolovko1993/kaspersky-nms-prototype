@@ -145,3 +145,23 @@ test('load failure scenarios are one-shot and do not grant SOC edit rights',()=>
   domain.updatePreferences({page:3});domain.updatePreferences({filters:{types:['ips']}});assert.equal(domain.state.ui.page,1);
   assert.throws(()=>domain.updatePreferences({role:'owner'}),DomainError);
 });
+
+test('global analytics context persists separately from drilldown and survives interface reload',()=>{
+  const domain=createDomain({fullDataset:true});
+  const analyticsFilters={from:'2026-11-11T09:00:00.000Z',to:DEMO_END,deviceIds:['ngfw-1','ngfw-2']};
+  domain.updatePreferences({analyticsFilters,filters:analyticsFilters});
+  const before=domain.dashboard('security');
+  const drill=before.widgets.find(widget=>widget.id==='timeline')!.items[0].filters;
+  domain.updatePreferences({screen:'events',filters:{...drill,results:['blocked']}});
+  assert.deepEqual(domain.state.ui.analyticsFilters,analyticsFilters);
+  assert.notDeepEqual(domain.state.ui.filters,domain.state.ui.analyticsFilters);
+  assert.deepEqual(domain.dashboard('security'),before);
+  // F5 reads the same process state; no browser storage is used as an authority.
+  const reloaded=domain.getState();assert.deepEqual(reloaded.ui.analyticsFilters,analyticsFilters);assert.deepEqual(reloaded.ui.filters,domain.state.ui.filters);
+  domain.updatePreferences({screen:'dashboards'});assert.deepEqual(domain.dashboard('security'),before);
+  const stateBefore=domain.getState();
+  assert.throws(()=>domain.updatePreferences({analyticsFilters:{...analyticsFilters,types:['ips']}}),error=>error instanceof DomainError&&error.status===400);
+  assert.deepEqual(domain.getState(),stateBefore);
+  assert.throws(()=>domain.updatePreferences({analyticsFilters:{deviceIds:['not-a-device']}}),DomainError);
+  const fresh=createDomain();assert.deepEqual(fresh.state.ui.analyticsFilters,{from:DEMO_START,to:DEMO_END});
+});

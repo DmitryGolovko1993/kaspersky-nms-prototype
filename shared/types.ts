@@ -25,7 +25,7 @@ export interface EventFilters {
 }
 export interface UiState {
   role: Role; screen: 'dashboards' | 'events' | 'rules' | 'demo'; tab: 'security' | 'traffic';
-  filters: EventFilters; page: number; sort: 'asc' | 'desc';
+  analyticsFilters: EventFilters; filters: EventFilters; page: number; sort: 'asc' | 'desc';
 }
 export interface DeploymentTarget { deviceId: string; status: AttemptStatus; errorCode?: string; message?: string; requestId?: string; }
 export interface DeploymentOperation {

@@ -11,7 +11,7 @@ function freezeDeep<T>(value:T):T { if(value && typeof value==='object') {Object
 export function createDomain(options: {fullDataset?:boolean;deploymentDelayMs?:number;onAction?:(event:DomainAction)=>void} = {}) {
   const fixtures=createFixtures(options.fullDataset ?? false);
   const events=freezeDeep(fixtures.events);
-  const state:DomainState={ui:{role:'soc',screen:'dashboards',tab:'security',filters:{from:DEMO_START,to:DEMO_END},page:1,sort:'desc'},policy:fixtures.policy,devices:fixtures.devices,operation:null,scenario:'none'};
+  const state:DomainState={ui:{role:'soc',screen:'dashboards',tab:'security',analyticsFilters:{from:DEMO_START,to:DEMO_END},filters:{from:DEMO_START,to:DEMO_END},page:1,sort:'desc'},policy:fixtures.policy,devices:fixtures.devices,operation:null,scenario:'none'};
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const saves = new Map<string,{signature:string,result:{changed:boolean;version:number}}>();
   const applies = new Map<string,string>();
@@ -31,6 +31,10 @@ export function createDomain(options: {fullDataset?:boolean;deploymentDelayMs?:n
       else if(key==='sort' && (value==='asc'||value==='desc'))next.sort=value;
       else if(key==='page' && Number.isInteger(value) && Number(value)>0)next.page=Number(value);
       else if(key==='filters')next.filters=validFilters(value);
+      else if(key==='analyticsFilters') {
+        if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(field=>!['from','to','deviceIds'].includes(field)))throw new DomainError(400,'VALIDATION','Общий контекст аналитики допускает только период и устройства.');
+        next.analyticsFilters=validFilters(value);
+      }
       else throw new DomainError(400,'VALIDATION','Некорректные настройки интерфейса.');
     }
     if(data.filters!==undefined && JSON.stringify(next.filters)!==JSON.stringify(state.ui.filters))next.page=1;
@@ -109,7 +113,7 @@ export function createDomain(options: {fullDataset?:boolean;deploymentDelayMs?:n
   }
   return {state,events,getState:()=>structuredClone(state),updatePreferences,getEvent,getRule,saveRule,startDeployment,retryDeployment,setScenario,consumeLoadFailure,
     queryEvents:(filters:EventFilters=state.ui.filters,page=state.ui.page,sort:'asc'|'desc'=state.ui.sort)=>{if(!Number.isInteger(page)||page<1||!['asc','desc'].includes(sort))throw new DomainError(400,'VALIDATION','Некорректная страница или сортировка.');return paginate(filterEvents(events,validFilters(filters),sort),page);},
-    dashboard:(kind:'security'|'traffic'=state.ui.tab,filters:EventFilters=state.ui.filters)=>{if(!['security','traffic'].includes(kind))throw new DomainError(400,'VALIDATION','Неизвестный дашборд.');return aggregateDashboard(events,kind,validFilters(filters));},
+    dashboard:(kind:'security'|'traffic'=state.ui.tab,filters:EventFilters=state.ui.analyticsFilters)=>{if(!['security','traffic'].includes(kind))throw new DomainError(400,'VALIDATION','Неизвестный дашборд.');return aggregateDashboard(events,kind,validFilters(filters));},
     exportCsv:(filters:EventFilters=state.ui.filters,sort:'asc'|'desc'=state.ui.sort)=>eventsToCsv(filterEvents(events,validFilters(filters),sort)),
     dispose:()=>{for(const timer of timers)clearTimeout(timer);timers.clear();}
   };

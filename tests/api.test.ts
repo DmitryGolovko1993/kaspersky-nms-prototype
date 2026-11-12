@@ -6,19 +6,20 @@ import { join } from 'node:path';
 import { createApplication } from '../server/app.js';
 import { STORY_ADMIN_EVENT, STORY_SOC_EVENT, type NmsEvent, type DomainState } from '../shared/types.js';
 
-async function withApi(run: (request: (path: string, method?: string, body?: unknown) => Promise<{status:number;body:any;requestId:string|null}>) => Promise<void>) {
+async function withApi(run: (request: (path: string, method?: string, body?: unknown) => Promise<{status:number;body:any;requestId:string|null}>) => Promise<void>,options:{fullDataset?:boolean;deploymentDelayMs?:number}={}) {
   const directory = mkdtempSync(join(tmpdir(),'nms-api-test-'));
-  const {app} = createApplication({diagnosticsDir:directory,deploymentDelayMs:5});
+  const {app,domain} = createApplication({diagnosticsDir:directory,fullDataset:false,deploymentDelayMs:5,...options});
   const server = app.listen(0,'127.0.0.1');
   await new Promise<void>(resolve=>server.once('listening',resolve));
   const address=server.address();
   assert.ok(address&&typeof address!=='string');
   const request=async(path:string,method='GET',body?:unknown)=>{
     const response=await fetch(`http://127.0.0.1:${address.port}${path}`,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
-    return {status:response.status,body:await response.json(),requestId:response.headers.get('X-Request-Id')};
+    const value=response.headers.get('Content-Type')?.includes('application/json')?await response.json():await response.text();
+    return {status:response.status,body:value,requestId:response.headers.get('X-Request-Id')};
   };
   try {await run(request);} finally {
-    server.closeAllConnections();
+    domain.dispose();server.closeAllConnections();
     await new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
     rmSync(directory,{recursive:true,force:true});
   }
@@ -49,6 +50,121 @@ test('HTTP SOC story preserves rule/IPS distinction and blocks mutation',async()
     const records=diagnostics.runs.flatMap((run:any)=>run.records);
     assert.ok(records.some((record:any)=>record.requestId===denied.requestId&&record.errorCode==='ROLE_FORBIDDEN'));
     assert.ok(records.every((record:any)=>record.releaseVersion===initial.body.releaseVersion));
+  });
+});
+
+test('HTTP full dataset, eight widgets and complete CSV use identical drilldown filters',async()=>{
+  await withApi(async request=>{
+    const initial=(await request('/api/state')).body;
+    assert.equal(initial.policy.rules.length,100);
+    assert.equal(initial.devices.length,3);
+    const all=(await request('/api/events?filters={}')).body;
+    assert.equal(all.total,10000);
+    assert.equal(all.items.length,50);
+    const csv=(await request('/api/events.csv?filters={}')).body as string;
+    assert.equal(csv.trim().split('\r\n').length-1,10000);
+    const counts={connection:7000,ips:1200,antivirus:800,url:1000};
+    for(const [type,count] of Object.entries(counts)){
+      const filter=encodeURIComponent(JSON.stringify({types:[type]}));
+      assert.equal((await request(`/api/events?filters=${filter}`)).body.total,count);
+    }
+    for(const tab of ['security','traffic']){
+      const dashboard=(await request(`/api/dashboard?tab=${tab}&filters={}`)).body;
+      assert.equal(dashboard.widgets.length,4);
+      for(const widget of dashboard.widgets)for(const item of widget.items){
+        const query=encodeURIComponent(JSON.stringify(item.filters));
+        const events=(await request(`/api/events?filters=${query}`)).body;
+        assert.equal(events.total,item.value,`${tab}/${widget.id}/${item.key}`);
+        const exported=(await request(`/api/events.csv?filters=${query}`)).body as string;
+        assert.equal(exported.trim().split('\r\n').length-1,item.value,`CSV ${widget.id}/${item.key}`);
+      }
+    }
+    const empty=encodeURIComponent(JSON.stringify({source:'192.0.2.254'}));
+    const emptyPage=(await request(`/api/events?filters=${empty}`)).body;
+    assert.equal(emptyPage.total,0);
+    assert.deepEqual(emptyPage.items,[]);
+    const ips=(await request(`/api/events/${STORY_SOC_EVENT}`)).body;
+    assert.ok(csv.includes(`"${ips.connectionId}"`));
+  },{fullDataset:true});
+});
+
+test('HTTP partial deployment retries only failed target and rejects stale retry',async()=>{
+  await withApi(async request=>{
+    await request('/api/ui','PATCH',{role:'admin'});
+    const story=(await request(`/api/events/${STORY_ADMIN_EVENT}`)).body;
+    const rule=(await request(`/api/rules/${story.ruleId}`)).body;
+    await request(`/api/rules/${rule.id}`,'PUT',{expectedVersion:1,requestKey:'partial-save',rule:{...rule,action:'allow'}});
+    await request('/api/scenario','POST',{scenario:'ngfw3-offline'});
+    const started=(await request('/api/deploy','POST',{requestKey:'partial-deploy',expectedVersion:2})).body;
+    assert.equal((await request('/api/deploy','POST',{requestKey:'parallel',expectedVersion:2})).status,409);
+    assert.equal((await request(`/api/rules/${rule.id}`,'PUT',{expectedVersion:2,requestKey:'during-apply',rule:{...rule,name:'Locked'}})).status,409);
+    assert.equal((await request('/api/deploy','POST',{requestKey:'partial-deploy',expectedVersion:2})).body.operation.id,started.operation.id);
+    const completed=async()=>{
+      for(let i=0;i<100;i++){
+        const state=(await request('/api/state')).body;
+        if(state.operation.status!=='running')return state;
+        await new Promise(resolve=>setTimeout(resolve,10));
+      }
+      assert.fail('Deployment did not complete');
+    };
+    const partial=await completed();
+    assert.equal(partial.operation.status,'partial');
+    assert.deepEqual(partial.devices.map((device:any)=>device.appliedVersion),[2,2,1]);
+    const firstTwo=partial.operation.targets.slice(0,2);
+    const retry=await request(`/api/deploy/${partial.operation.id}/retry`,'POST',{});
+    assert.equal(retry.status,200);
+    assert.deepEqual(retry.body.operation.targets.slice(0,2),firstTwo);
+    const success=await completed();
+    assert.equal(success.operation.id,partial.operation.id);
+    assert.equal(success.policy.version,2);
+    assert.deepEqual(success.devices.map((device:any)=>device.appliedVersion),[2,2,2]);
+    await request('/api/scenario','POST',{scenario:'ngfw3-offline'});
+    await request('/api/deploy','POST',{requestKey:'second-partial',expectedVersion:2});
+    const secondPartial=await completed();
+    await request(`/api/rules/${rule.id}`,'PUT',{expectedVersion:2,requestKey:'newer-save',rule:{...rule,name:'Current policy v3'}});
+    const stale=await request(`/api/deploy/${secondPartial.operation.id}/retry`,'POST',{});
+    assert.equal(stale.status,409);
+    assert.equal(stale.body.code,'STALE_OPERATION');
+  },{deploymentDelayMs:80});
+});
+
+test('HTTP failed deployment changes no device and one-shot retry succeeds',async()=>{
+  await withApi(async request=>{
+    await request('/api/ui','PATCH',{role:'admin'});
+    const rule=(await request('/api/rules')).body[0];
+    await request(`/api/rules/${rule.id}`,'PUT',{expectedVersion:1,requestKey:'fail-save',rule:{...rule,name:'Changed version'}});
+    await request('/api/scenario','POST',{scenario:'deployment-fail'});
+    await request('/api/deploy','POST',{requestKey:'fail-deploy',expectedVersion:2});
+    await new Promise(resolve=>setTimeout(resolve,25));
+    const failed=(await request('/api/state')).body;
+    assert.equal(failed.operation.status,'failed');
+    assert.deepEqual(failed.devices.map((device:any)=>device.appliedVersion),[1,1,1]);
+    assert.equal(failed.scenario,'none');
+    assert.ok(failed.operation.targets.every((target:any)=>target.errorCode==='DEMO_APPLY_FAILED'&&target.requestId));
+    await request(`/api/deploy/${failed.operation.id}/retry`,'POST',{});
+    await new Promise(resolve=>setTimeout(resolve,25));
+    assert.equal((await request('/api/state')).body.operation.status,'applied');
+  });
+});
+
+test('HTTP events/dashboard one-shot errors and actual five-second timeouts recover',async()=>{
+  await withApi(async request=>{
+    for(const component of ['events','dashboard'])for(const failure of ['error','timeout']){
+      const scenario=`${component}-${failure}`;
+      await request('/api/scenario','POST',{scenario});
+      const started=performance.now();
+      const failed=await request(`/api/${component}`);
+      const elapsed=performance.now()-started;
+      assert.equal(failed.status,failure==='timeout'?504:503);
+      assert.equal(failed.body.requestId,failed.requestId);
+      assert.equal(failed.body.code,failure==='timeout'?'DEMO_TIMEOUT':'DEMO_LOAD_ERROR');
+      if(failure==='timeout')assert.ok(elapsed>=4900,`Timeout lasted only ${elapsed}ms`);
+      const recovered=await request(`/api/${component}`);
+      assert.equal(recovered.status,200);
+      assert.ok(component==='events'?recovered.body.total>0:recovered.body.protectionCount>0);
+      const history=(await request('/api/diagnostics')).body.runs.flatMap((run:any)=>run.records);
+      assert.ok(history.some((record:any)=>record.requestId===failed.requestId&&record.errorCode===failed.body.code));
+    }
   });
 });
 
