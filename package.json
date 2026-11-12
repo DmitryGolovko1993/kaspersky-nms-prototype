@@ -1,0 +1,15 @@
+{
+  "name": "kaspersky-nms-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {"node": ">=24 <25"},
+  "scripts": {
+    "build": "tsc -p tsconfig.server.json && tsc -p tsconfig.json && vite build",
+    "start": "node build/server/index.js",
+    "test": "tsc -p tsconfig.server.json && node --test build/tests/*.test.js"
+  },
+  "dependencies": {"express": "5.1.0", "react": "19.2.0", "react-dom": "19.2.0"},
+  "devDependencies": {"@types/express": "5.0.3", "@types/node": "24.10.1", "@types/react": "19.2.2", "@types/react-dom": "19.2.2", "typescript": "5.9.3", "vite": "7.2.2"}
+}
