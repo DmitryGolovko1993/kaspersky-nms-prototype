@@ -30,9 +30,9 @@ export function validateRule(input: unknown): {value?: RuleInput; errors: Record
   const destination = typeof data.destination === 'string' ? data.destination.trim() : '';
   if (!isAddress(source)) errors.source = 'Введите IPv4, IPv4/маску 0–32 или «Любой».';
   if (!isAddress(destination)) errors.destination = 'Введите IPv4, IPv4/маску 0–32 или «Любой».';
-  if (!['any', 'TCP', 'UDP'].includes(String(data.protocol))) errors.protocol = 'Выберите «Любой», TCP или UDP.';
+  if (typeof data.protocol !== 'string' || !['any', 'TCP', 'UDP'].includes(data.protocol)) errors.protocol = 'Выберите «Любой», TCP или UDP.';
   if (data.protocol !== 'any' && (typeof data.port !== 'number' || !Number.isInteger(data.port) || data.port < 1 || data.port > 65535)) errors.port = 'Введите целый порт от 1 до 65535.';
-  if (!['allow', 'deny'].includes(String(data.action))) errors.action = 'Выберите действие.';
+  if (typeof data.action !== 'string' || !['allow', 'deny'].includes(data.action)) errors.action = 'Выберите действие.';
   if (Object.keys(errors).length) return {errors};
   return {errors, value: {name, source: source === 'any' ? 'Любой' : source, destination: destination === 'any' ? 'Любой' : destination, protocol: data.protocol as RuleInput['protocol'], port: data.protocol === 'any' ? null : data.port as number, action: data.action as RuleInput['action']}};
 }

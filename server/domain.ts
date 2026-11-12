@@ -26,7 +26,7 @@ export function createDomain(options: {fullDataset?:boolean;deploymentDelayMs?:n
     const data=patch as Record<string,unknown>, next:UiState=structuredClone(state.ui);
     for(const [key,value] of Object.entries(data)) {
       if(key==='role' && (value==='soc'||value==='admin'))next.role=value;
-      else if(key==='screen' && ['dashboards','events','rules','demo'].includes(String(value)))next.screen=value as UiState['screen'];
+      else if(key==='screen' && typeof value==='string' && ['dashboards','events','rules','demo'].includes(value))next.screen=value as UiState['screen'];
       else if(key==='tab' && (value==='security'||value==='traffic'))next.tab=value;
       else if(key==='sort' && (value==='asc'||value==='desc'))next.sort=value;
       else if(key==='page' && Number.isInteger(value) && Number(value)>0)next.page=Number(value);
@@ -72,11 +72,11 @@ export function createDomain(options: {fullDataset?:boolean;deploymentDelayMs?:n
         target.status=failed?'error':'success';device.status=target.status;
         if(failed){target.errorCode=scenario==='ngfw3-offline'?'DEVICE_UNAVAILABLE':'DEMO_APPLY_FAILED';target.message=scenario==='ngfw3-offline'?'NGFW-3 недоступен. Повторите применение для устройства.':'Демонстрационный сбой применения. Повторите попытку.';}
         else device.appliedVersion=operation.version;
-        emit({action:'deployment.target',component:'deployment',requestId,outcome:failed?'error':'success',...(failed?{errorCode:target.errorCode}:{}),policyVersion:operation.version,operationId:operation.id,deviceId});
+        emit({action:'deployment.target',component:'deployment',requestId,outcome:failed?'error':'success',...(failed?{errorCode:target.errorCode}:{}),policyVersion:operation.version,operationId:operation.id,deviceId,scenarioCode:scenario});
         if(operation.targets.every(target=>target.status==='success'||target.status==='error')){
           const successes=operation.targets.filter(target=>target.status==='success').length;
           operation.status=successes===operation.targets.length?'applied':successes?'partial':'failed';operation.finishedAt=new Date().toISOString();
-          emit({action:'deployment.finish',component:'deployment',requestId,outcome:operation.status==='applied'?'success':'error',...(operation.status!=='applied'?{errorCode:'APPLY_INCOMPLETE'}:{}),policyVersion:operation.version,operationId:operation.id});
+          emit({action:'deployment.finish',component:'deployment',requestId,outcome:operation.status==='applied'?'success':'error',...(operation.status!=='applied'?{errorCode:'APPLY_INCOMPLETE'}:{}),policyVersion:operation.version,operationId:operation.id,scenarioCode:scenario});
         }
       },Math.floor(delay*(0.65+0.35*(index+1)/targetIds.length)));
     });
@@ -103,8 +103,8 @@ export function createDomain(options: {fullDataset?:boolean;deploymentDelayMs?:n
     execute(targets,requestId);return structuredClone(operation);
   }
   function setScenario(code:unknown,requestId=randomUUID()) {
-    if(!['none','deployment-fail','ngfw3-offline','events-error','events-timeout','dashboard-error','dashboard-timeout'].includes(String(code)))throw new DomainError(400,'VALIDATION','Неизвестный демонстрационный сценарий.');
-    state.scenario=code as Scenario;emit({action:'scenario.select',component:'demo',requestId,outcome:'success'});return state.scenario;
+    if(typeof code!=='string'||!['none','deployment-fail','ngfw3-offline','events-error','events-timeout','dashboard-error','dashboard-timeout'].includes(code))throw new DomainError(400,'VALIDATION','Неизвестный демонстрационный сценарий.');
+    state.scenario=code as Scenario;emit({action:'scenario.select',component:'demo',requestId,outcome:'success',scenarioCode:state.scenario});return state.scenario;
   }
   function consumeLoadFailure(component:'events'|'dashboard'): null|'error'|'timeout' {
     if(state.scenario===`${component}-error`){state.scenario='none';return 'error';}

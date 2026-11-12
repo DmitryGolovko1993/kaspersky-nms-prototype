@@ -5,6 +5,7 @@ import { join, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { Diagnostics, MAX_DIAGNOSTIC_BYTES } from '../server/diagnostics.js';
+import { DATASET_VERSION, type Scenario } from '../shared/types.js';
 
 function sandbox() {
   const root=mkdtempSync(join(tmpdir(),'nms-diagnostics-test-'));
@@ -96,5 +97,24 @@ test('unavailable directory and write failure preserve current memory with hones
     const requestId=randomUUID();diagnostic.record({action:'request.error',component:'api',requestId,errorCode:'INVALID_REQUEST'});
     assert.equal(diagnostic.persistent,false);
     const fallback=diagnostic.export();assert.equal(fallback.partialHistory,true);assert.equal(fallback.runs.at(-1)!.records.at(-1)!.requestId,requestId);
+  }finally{temp.clean();}
+});
+
+test('reproduction metadata is controlled and older records remain readable',()=>{
+  const temp=sandbox();try {
+    const previous=new Diagnostics(temp.root);
+    previous.record({action:'scenario.select',component:'demo',requestId:randomUUID(),scenarioCode:'ngfw3-offline'});
+    const requestId=randomUUID();
+    const hostile={action:'scenario.select',component:'demo',requestId,scenarioCode:'demo-secret-token' as Scenario,datasetVersion:'demo-secret-token'};
+    previous.record(hostile);
+    const result=previous.export();assert.equal(result.datasetVersion,DATASET_VERSION);
+    assert.ok(result.runs[0].records.every(record=>record.datasetVersion===DATASET_VERSION));
+    assert.equal(result.runs[0].records.find(record=>record.action==='scenario.select')!.scenarioCode,'ngfw3-offline');
+    assert.equal(result.runs[0].records.find(record=>record.requestId===requestId)!.scenarioCode,undefined);
+    const file=join(temp.root,readdirSync(temp.root)[0]),base=previous.records[0];
+    appendFileSync(file,[{...base,datasetVersion:undefined},{...base,datasetVersion:Number(DATASET_VERSION)},{...base,datasetVersion:'demo-secret-token'},{...base,scenarioCode:'192.0.2.10'}].map(record=>JSON.stringify(record)).join('\n')+'\n');
+    const current=new Diagnostics(temp.root),history=current.export();
+    assert.equal(history.skippedRecords,2);assert.equal(history.runs[0].records.length,5);
+    assert.equal(JSON.stringify(history).includes('demo-secret-token'),false);assert.equal(JSON.stringify(history).includes('192.0.2.10'),false);
   }finally{temp.clean();}
 });

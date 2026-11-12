@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readdirSync, readSync, writeFileSync, unlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { releaseVersion } from './release.js';
+import { DATASET_VERSION, type Scenario } from '../shared/types.js';
 
 export const MAX_DIAGNOSTIC_BYTES = 5 * 1024 * 1024;
 let lastRunFileTime=0;
@@ -11,11 +12,12 @@ const ACTIONS = new Set(['startup','shutdown','rule.save','deployment.start','de
 const COMPONENTS = new Set(['server','policy','deployment','demo','ui','events','dashboard','diagnostics','api']);
 const OUTCOMES = new Set(['success','error','started','truncated','partial']);
 const LEVELS = new Set(['info','warning','error']);
+const SCENARIOS = new Set(['none','deployment-fail','ngfw3-offline','events-error','events-timeout','dashboard-error','dashboard-timeout']);
 const ERROR_CODES = new Set(['ROLE_FORBIDDEN','DEPLOYMENT_RUNNING','VALIDATION','NOT_FOUND','REQUEST_CONFLICT','STALE_VERSION','STALE_OPERATION','NO_FAILED_TARGETS','DEVICE_UNAVAILABLE','DEMO_APPLY_FAILED','APPLY_INCOMPLETE','INVALID_FILTER','DEMO_TIMEOUT','DEMO_LOAD_ERROR','CLIENT_ERROR','INVALID_REQUEST','INTERNAL_ERROR','HISTORY_PARTIAL','HISTORY_TRUNCATED','INPUT_REDACTED']);
-interface RecordInput { action:string; component:string; requestId:string; outcome?:string; errorCode?:string; durationMs?:number; policyVersion?:number; operationId?:string; deviceId?:string; }
+interface RecordInput { action:string; component:string; requestId:string; outcome?:string; errorCode?:string; durationMs?:number; policyVersion?:number; operationId?:string; deviceId?:string; scenarioCode?:Scenario; }
 interface SafeRecord {
   schemaVersion:1;releaseVersion:string;runId:string;timestamp:string;action:string;component:string;requestId:string;level:string;outcome:string;
-  errorCode?:string;durationMs?:number;policyVersion?:number;operationId?:string;deviceId?:string;
+  errorCode?:string;durationMs?:number;policyVersion?:number;operationId?:string;deviceId?:string;datasetVersion?:string;scenarioCode?:Scenario;
   details?:{stage:string;code:string;retryable:boolean};
 }
 const member = (set:Set<string>,value:unknown):value is string => typeof value==='string'&&set.has(value);
@@ -38,6 +40,8 @@ function readRecord(value:unknown):SafeRecord|null {
   if(raw.policyVersion!==undefined){if(!Number.isSafeInteger(raw.policyVersion)||Number(raw.policyVersion)<1)return null;safe.policyVersion=Number(raw.policyVersion);}
   if(raw.operationId!==undefined){if(!uuid(raw.operationId))return null;safe.operationId=raw.operationId;}
   if(raw.deviceId!==undefined){if(typeof raw.deviceId!=='string'||!/^ngfw-[123]$/.test(raw.deviceId))return null;safe.deviceId=raw.deviceId;}
+  if(raw.datasetVersion!==undefined){if(raw.datasetVersion!==DATASET_VERSION&&raw.datasetVersion!==Number(DATASET_VERSION))return null;safe.datasetVersion=DATASET_VERSION;}
+  if(raw.scenarioCode!==undefined){if(!member(SCENARIOS,raw.scenarioCode))return null;safe.scenarioCode=raw.scenarioCode as Scenario;}
   return safe;
 }
 
@@ -59,12 +63,13 @@ export class Diagnostics {
   }
   private makeRecord(input:RecordInput):SafeRecord {
     const component=member(COMPONENTS,input.component)?input.component:'diagnostics';
-    const safe:SafeRecord={schemaVersion:1,releaseVersion,runId:this.runId,timestamp:new Date().toISOString(),action:member(ACTIONS,input.action)?input.action:'diagnostics.redacted',component,requestId:uuid(input.requestId)?input.requestId:randomUUID(),level:input.errorCode?'error':'info',outcome:member(OUTCOMES,input.outcome)?input.outcome:'success'};
+    const safe:SafeRecord={schemaVersion:1,releaseVersion,datasetVersion:DATASET_VERSION,runId:this.runId,timestamp:new Date().toISOString(),action:member(ACTIONS,input.action)?input.action:'diagnostics.redacted',component,requestId:uuid(input.requestId)?input.requestId:randomUUID(),level:input.errorCode?'error':'info',outcome:member(OUTCOMES,input.outcome)?input.outcome:'success'};
     if(input.errorCode){safe.errorCode=member(ERROR_CODES,input.errorCode)?input.errorCode:'INPUT_REDACTED';safe.details=details(component,safe.errorCode);}
     if(finitePositive(input.durationMs))safe.durationMs=input.durationMs;
     if(Number.isSafeInteger(input.policyVersion)&&Number(input.policyVersion)>0)safe.policyVersion=input.policyVersion;
     if(uuid(input.operationId))safe.operationId=input.operationId;
     if(typeof input.deviceId==='string'&&/^ngfw-[123]$/.test(input.deviceId))safe.deviceId=input.deviceId;
+    if(member(SCENARIOS,input.scenarioCode))safe.scenarioCode=input.scenarioCode as Scenario;
     return safe;
   }
   record(input:RecordInput):void {
@@ -114,6 +119,6 @@ export class Diagnostics {
     runs.push({runId:this.runId,releaseVersions:[releaseVersion],records:this.records});
     const warnings:SafeRecord[]=[];
     if(this.partialHistory){const warning=this.makeRecord({action:'history.partial',component:'diagnostics',requestId:randomUUID(),outcome:'partial',errorCode:'HISTORY_PARTIAL'});warning.level='warning';warnings.push(warning);}
-    return {schemaVersion:1,releaseVersion,currentRunId:this.runId,persistent:this.persistent,partialHistory:this.partialHistory,skippedRecords,skippedRuns,oversizedRuns,warnings,runs};
+    return {schemaVersion:1,releaseVersion,datasetVersion:DATASET_VERSION,currentRunId:this.runId,persistent:this.persistent,partialHistory:this.partialHistory,skippedRecords,skippedRuns,oversizedRuns,warnings,runs};
   }
 }

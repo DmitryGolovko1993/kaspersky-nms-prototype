@@ -5,7 +5,7 @@ import { createDomain, DomainError } from '../server/domain.js';
 import { createFixtures } from '../shared/fixtures.js';
 import { addressMatches } from '../shared/validation.js';
 import { aggregateDashboard, eventsToCsv, filterEvents } from '../shared/analytics.js';
-import { DEMO_END, DEMO_START, STORY_ADMIN_EVENT, STORY_SOC_EVENT, type NmsEvent } from '../shared/types.js';
+import { DEMO_END, DEMO_START, STORY_ADMIN_EVENT, STORY_SOC_EVENT, type DomainAction, type NmsEvent } from '../shared/types.js';
 
 test('fixtures are deterministic and both prepared stories are consistent with ordered historical rules',()=>{
   const fixtures=createFixtures(true);
@@ -164,4 +164,25 @@ test('global analytics context persists separately from drilldown and survives i
   assert.deepEqual(domain.getState(),stateBefore);
   assert.throws(()=>domain.updatePreferences({analyticsFilters:{deviceIds:['not-a-device']}}),DomainError);
   const fresh=createDomain();assert.deepEqual(fresh.state.ui.analyticsFilters,{from:DEMO_START,to:DEMO_END});
+});
+
+test('API enum boundaries reject arrays and objects without corrupting saved state',()=>{
+  const domain=createDomain();domain.updatePreferences({role:'admin'});
+  const before=domain.getState(),rule=domain.getRule('rule-001');
+  for(const protocol of [['TCP'],{value:'TCP'},null,1])assert.throws(()=>domain.saveRule(rule.id,{...rule,protocol},1,'bad-protocol'),DomainError);
+  for(const action of [['allow'],{value:'allow'},null,true])assert.throws(()=>domain.saveRule(rule.id,{...rule,action},1,'bad-action'),DomainError);
+  for(const screen of [['rules'],{value:'rules'},null])assert.throws(()=>domain.updatePreferences({screen}),DomainError);
+  for(const scenario of [['events-error'],{value:'events-error'},null])assert.throws(()=>domain.setScenario(scenario),DomainError);
+  assert.deepEqual(domain.getState(),before);
+});
+
+test('scenario diagnostics retain controlled selection and actual deployment outcome context',async()=>{
+  const actions:DomainAction[]=[];
+  const domain=createDomain({deploymentDelayMs:10,onAction:action=>actions.push(action)});
+  try {
+    domain.updatePreferences({role:'admin'});domain.setScenario('ngfw3-offline');domain.startDeployment('metadata');await wait(30);
+    assert.equal(actions.find(action=>action.action==='scenario.select')!.scenarioCode,'ngfw3-offline');
+    assert.equal(actions.find(action=>action.action==='deployment.finish')!.scenarioCode,'ngfw3-offline');
+    assert.equal(actions.filter(action=>action.action==='deployment.target').every(action=>action.scenarioCode==='ngfw3-offline'),true);
+  }finally{domain.dispose();}
 });

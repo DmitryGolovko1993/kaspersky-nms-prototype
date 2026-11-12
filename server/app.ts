@@ -15,6 +15,7 @@ export function createApplication(options:{diagnosticsDir?:string;fullDataset?:b
   app.use((req,res,next)=>{
     res.locals.requestId=randomUUID();
     res.setHeader('X-Request-Id',res.locals.requestId);
+    res.setHeader('X-Run-Id',diagnostics.runId);
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'");

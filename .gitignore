@@ -6,3 +6,4 @@ build/
 .test-diagnostics/
 *.log
 releases/
+.release-check/

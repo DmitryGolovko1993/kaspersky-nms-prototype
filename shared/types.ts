@@ -38,7 +38,7 @@ export interface EventPage { items: NmsEvent[]; total: number; page: number; pag
 export interface WidgetItem { key: string; label: string; value: number; filters: EventFilters; }
 export interface DashboardWidget { id: string; title: string; unit: string; items: WidgetItem[]; }
 export interface DashboardData { kind: 'security' | 'traffic'; total: number; connectionCount: number; protectionCount: number; blockedCount: number; widgets: DashboardWidget[]; }
-export interface DomainAction { action: string; component: 'policy' | 'deployment' | 'demo' | 'ui'; requestId: string; outcome: 'success' | 'error' | 'started'; errorCode?: string; policyVersion?: number; operationId?: string; deviceId?: string; }
+export interface DomainAction { action: string; component: 'policy' | 'deployment' | 'demo' | 'ui'; requestId: string; outcome: 'success' | 'error' | 'started'; errorCode?: string; policyVersion?: number; operationId?: string; deviceId?: string; scenarioCode?: Scenario; }
 export const DEMO_END = '2026-11-12T09:00:00.000Z';
 export const DEMO_START = '2026-11-05T09:00:00.000Z';
 export const DEMO_SEED = 20261112;
