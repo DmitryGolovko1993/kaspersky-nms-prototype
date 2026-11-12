@@ -18,7 +18,7 @@ export function createApplication(options:{diagnosticsDir?:string;fullDataset?:b
     res.setHeader('X-Run-Id',diagnostics.runId);
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
-    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'");
     const origin=req.headers.origin;
     if(origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) {res.status(403).json({message:'Разрешён только локальный интерфейс.',requestId:res.locals.requestId});return;}
     next();

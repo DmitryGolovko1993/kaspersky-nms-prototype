@@ -1,0 +1,26 @@
+.hexa-analytics-context{display:grid;gap:16px;margin:0 0 24px}
+.hexa-context-fields{display:grid;grid-template-columns:minmax(220px,280px) minmax(260px,1fr) auto;align-items:end;gap:20px}
+.hexa-filter-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hexa-filter-field>label{font-weight:500}
+.hexa-context-caption{display:flex;flex-direction:column;gap:4px;padding-bottom:4px}
+.hexa-context-caption>span,.hexa-secondary-text,.hexa-filter-field>small{color:var(--fg--neutral--secondary)}
+.hexa-range-summary,.hexa-form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hexa-custom-period{display:grid;grid-template-columns:minmax(400px,1fr) auto;align-items:end;gap:16px}
+.hexa-filter-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 0}
+.hexa-full-width{grid-column:1/-1}
+.hexa-stack{display:flex;flex-direction:column;gap:16px}
+.hexa-stack p{margin:0}
+.hexa-demo-controls{min-width:0}
+.hexa-demo-controls .hexa-filter-field{max-width:680px}
+.hexa-deployment-stack{display:flex;flex-direction:column;gap:20px;margin:20px 0}
+.hexa-device-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.hexa-device-version,.hexa-operation-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hexa-operation-summary h3{margin:0 0 8px}
+.hexa-request-id{display:flex;flex-direction:column;gap:4px}
+.hexa-request-id code,.hexa-operation-meta code{overflow-wrap:anywhere}
+.hexa-operation-meta{display:flex;gap:24px;flex-wrap:wrap}
+.hexa-alert-action{margin-top:12px}
+.hexa-retry-row{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.hexa-retry-row p{margin-top:8px}
+@media(max-width:1200px){.hexa-context-fields{grid-template-columns:minmax(220px,1fr) minmax(260px,1fr)}.hexa-context-caption{grid-column:1/-1}.hexa-filter-editor{grid-template-columns:repeat(2,minmax(0,1fr))}.hexa-device-version{align-items:flex-start;flex-direction:column}}
+@media(max-width:850px){.hexa-context-fields,.hexa-custom-period,.hexa-filter-editor,.hexa-device-grid{grid-template-columns:1fr}.hexa-retry-row{align-items:flex-start;flex-direction:column}}

@@ -1,0 +1,24 @@
+// Ant Design is the documented rendering dependency of the Hexa UI kit.
+// Components themselves receive their appearance from Hexa's theme/provider.
+@import 'antd/lib/style/themes/default.less';
+@import 'antd/dist/antd.less';
+
+html, body, #root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--text--btr3--font-family);
+  font-size: var(--text--btr3--font-size);
+  font-weight: var(--text--btr3--font-weight);
+  line-height: var(--text--btr3--line-height);
+  color: var(--fg--neutral--primary);
+  background: var(--bg--neutral--level_1);
+}
+
+code, pre {
+  font-family: var(--text--mtr3--font-family);
+}
+
+* { box-sizing: border-box; }
