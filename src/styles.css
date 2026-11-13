@@ -1,6 +1,6 @@
 /* Product composition only. Controls, typography and visual tokens come from Hexa UI. */
 .nms-app{min-height:100vh;background:var(--bg--neutral--level_1)}
-.product-header{height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 24px;background:var(--bg--neutral--level_0);border-bottom:1px solid var(--color--neutral_200)}
+.product-header{position:sticky;top:0;z-index:900;height:64px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:0 24px;background:var(--bg--neutral--level_0);border-bottom:1px solid var(--color--neutral_200)}
 .product-title,.header-context,.role-control,.inline-details,.page-title-actions,.section-title,.toolbar-actions{display:flex;align-items:center;gap:12px}
 .product-title>svg{width:28px;height:28px;color:var(--color--emerald_600)}
 .product-name{font-size:20px;font-weight:600;letter-spacing:-.4px}.header-context{gap:28px}.role-control{min-width:250px}.role-control>div{width:190px}

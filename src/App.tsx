@@ -39,7 +39,7 @@ export default function App(){
   useEffect(()=>{if(!isRunning(state))return;const timer=setInterval(()=>void loadState(),500);return()=>clearInterval(timer);},[state?.operation?.status]);
   async function persist(patch:Partial<UI>){
     if(!current.current)return;
-    if(patch.screen&&patch.screen!==current.current.ui.screen)closeEvent();
+    if((patch.screen&&patch.screen!==current.current.ui.screen)||patch.filters!==undefined||patch.analyticsFilters!==undefined||patch.page!==undefined||patch.sort!==undefined)closeEvent();
     uiEpoch.current++;
     const optimistic={...current.current,ui:{...current.current.ui,...patch}};current.current=optimistic;setState(optimistic);
     uiQueue.current=uiQueue.current.then(async()=>{await request('/api/ui',{method:'PATCH',body:JSON.stringify(patch)});}).catch(e=>{setError(e as ErrorInfo);});
