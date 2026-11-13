@@ -1,0 +1,9 @@
+.nms-ip-address { display: inline-flex; flex-direction: column; min-width: 0; max-width: 100%; vertical-align: middle; }
+.nms-ip-line { display: inline-flex; align-items: center; min-width: 0; gap: 8px; }
+.nms-ip-value { white-space: nowrap; font-variant-numeric: tabular-nums; user-select: text; }
+.nms-ip-flag { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 16px; width: 16px; height: 16px; border-radius: 2px; cursor: help; }
+.nms-ip-flag img { display: block; width: 16px; height: 12px; }
+.nms-ip-flag:focus-visible { outline: 2px solid var(--common--accent--enabled); outline-offset: 3px; }
+.nms-ip-country { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.nms-ip-address--flagged .nms-ip-country { padding-left: 24px; }
+.nms-ip-address--expanded .nms-ip-value { white-space: normal; overflow-wrap: anywhere; }

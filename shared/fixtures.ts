@@ -1,7 +1,9 @@
 import { DEMO_END, DEMO_SEED, DEMO_START, type Device, type NmsEvent, type Policy, type Rule, type Severity } from './types.js';
+import type { CountryCode, EndpointGeo } from './geo.js';
 
 function randomGenerator(seed: number) { let state = seed >>> 0; return () => ((state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296); }
 const id = (prefix: string, value: number) => `${prefix}-${String(value).padStart(prefix === 'rule' ? 3 : 6, '0')}`;
+const demoCountries: CountryCode[] = ['US', 'DE', 'GB', 'FR', 'NL', 'JP'];
 export function createFixtures(fullDataset = false): {policy: Policy; devices: Device[]; events: NmsEvent[]} {
   const count = fullDataset ? 7000 : 140, ruleCount = fullDataset ? 100 : 10;
   const random = randomGenerator(DEMO_SEED);
@@ -13,8 +15,10 @@ export function createFixtures(fullDataset = false): {policy: Policy; devices: D
   const start = Date.parse(DEMO_START), span = Date.parse(DEMO_END) - start;
   const connections: NmsEvent[] = Array.from({length:count}, (_, index) => {
     const rule = rules[index % ruleCount];
+    // TEST-NET addresses retain explicit demo labels; this is not GeoIP data.
+    const destinationGeo: EndpointGeo = {countryCode:demoCountries[(Number(rule.destination.split('.')[3]) - 1) % demoCountries.length],source:'demo'};
     const timestamp = index === 0 ? '2026-11-12T08:30:00.000Z' : index === 1 ? '2026-11-12T08:20:00.000Z' : new Date(start + Math.floor(random() * (span - 2000))).toISOString();
-    return {id:id('conn',index+1),timestamp,type:'connection',deviceId:devices[index % 3].id,connectionId:id('conn',index+1),source:rule.source,sourcePort:49152 + index % 16000,destination:rule.destination,destinationPort:rule.port!,protocol:rule.protocol as 'TCP'|'UDP',application:rule.port === 53 ? 'DNS' : 'HTTPS',result:rule.action === 'deny' ? 'blocked' : 'allowed',mechanism:rule.action === 'deny' ? 'firewall' : 'none',ruleId:rule.id,policyVersion:1,ruleSnapshot:structuredClone(rule),severity:null};
+    return {id:id('conn',index+1),timestamp,type:'connection',deviceId:devices[index % 3].id,connectionId:id('conn',index+1),source:rule.source,sourcePort:49152 + index % 16000,destination:rule.destination,destinationPort:rule.port!,destinationGeo,protocol:rule.protocol as 'TCP'|'UDP',application:rule.port === 53 ? 'DNS' : 'HTTPS',result:rule.action === 'deny' ? 'blocked' : 'allowed',mechanism:rule.action === 'deny' ? 'firewall' : 'none',ruleId:rule.id,policyVersion:1,ruleSnapshot:structuredClone(rule),severity:null};
   });
   // Content inspection stories use HTTPS; DNS/UDP records stay connection-only.
   const eligible = connections.filter(event => event.ruleSnapshot.action === 'allow' && event.protocol === 'TCP');

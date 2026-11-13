@@ -95,6 +95,17 @@ try{
   assert.equal(reset.operation,null);
   const eventPage=await second.request('/api/events?filters={}');
   assert.equal(eventPage.total,10000);
+  const countryEvent=await second.request('/api/events/conn-000001');
+  assert.equal(countryEvent.sourceGeo,undefined);
+  assert.deepEqual(countryEvent.destinationGeo,{countryCode:'US',source:'demo'});
+  const flagAssets=[];
+  for(const code of ['us','de','gb','fr','nl','jp']){
+    const svg=await second.request(`/flags/${code}.svg`);
+    assert.match(svg,/^<svg\s/,'Flag route must serve SVG, not the HTML fallback');
+    assert.match(svg,/viewBox="0 0 16 12"/);
+    assert.doesNotMatch(svg,/(?:href|src)=["']https?:/i);
+    flagAssets.push(code);
+  }
   const history=await second.request('/api/diagnostics');
   assert.equal(history.persistent,true);
   assert.equal(history.runs.length,2);
@@ -106,7 +117,7 @@ try{
     card:await sample(()=>second.request('/api/events/ips-000001'),1000),
     csv10000:await sample(async()=>{const csv=await second.request('/api/events.csv?filters={}');assert.equal(csv.trim().split('\r\n').length-1,10000);},3000)
   };
-  const assets=await inspectAssets();
+  const assets={...await inspectAssets(),flagAssets,flagScope:'Six local SVGs fetched over HTTP; country metadata on conn-000001 checked; hover rendering not tested'};
   const report={timestamp:new Date().toISOString(),releaseVersion:reset.releaseVersion,environment:{os:os.platform(),osRelease:os.release(),arch:os.arch(),cpu:os.cpus()[0].model,logicalProcessors:os.cpus().length,memoryGiB:Math.round(os.totalmem()/2**30),node:process.version,browser:null},processRestart:{passed:true,details:'Two separate Node child processes: save/apply in first; reset and prior diagnostics in second; F5 not simulated'},dataset:{events:10000,rules:reset.policy.rules.length,devices:reset.devices.length},measurementScope:'Loopback HTTP roundtrip and payload decoding after server ready; does not measure browser rendering or user interaction',metrics,assets,browserAcceptance:'UNVERIFIED'};
   await writeFile(reportPath,JSON.stringify(report,null,2)+'\n','utf8');
   console.log(JSON.stringify({report:reportPath,processRestart:'passed',releaseVersion:report.releaseVersion,metrics},null,2));

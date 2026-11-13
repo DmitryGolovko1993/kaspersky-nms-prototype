@@ -7,6 +7,7 @@ import { Tabs } from '@kaspersky/hexa-ui/tabs';
 import { Heading, Text } from '@kaspersky/hexa-ui/typography';
 import type { Device, NmsEvent, Rule } from '../shared/types';
 import { label } from './view-types';
+import { IpAddress } from './IpAddress';
 import './event-details.css';
 
 export interface EventDetailsProps {
@@ -112,9 +113,9 @@ export function EventDetails({ event, devices, currentRule, policyVersion, onClo
 
             <Section title="Источник и назначение">
               <dl className="nms-event-fields">
-                <Detail title="IP источника" mono>{event.source}</Detail>
+                <Detail title="IP источника"><IpAddress address={event.source} geo={event.sourceGeo} showCountry /></Detail>
                 <Detail title="Порт источника" mono>{event.sourcePort}</Detail>
-                <Detail title="IP назначения" mono>{event.destination}</Detail>
+                <Detail title="IP назначения"><IpAddress address={event.destination} geo={event.destinationGeo} showCountry /></Detail>
                 <Detail title="Порт назначения" mono>{event.destinationPort}</Detail>
                 <Detail title="Протокол" mono>{event.protocol}</Detail>
               </dl>

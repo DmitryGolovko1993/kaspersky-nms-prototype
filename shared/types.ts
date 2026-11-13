@@ -1,3 +1,5 @@
+import type { EndpointGeo } from './geo.js';
+
 export type Role = 'soc' | 'admin';
 export type EventType = 'connection' | 'ips' | 'antivirus' | 'url';
 export type EventResult = 'allowed' | 'blocked' | 'detected';
@@ -11,6 +13,7 @@ export interface Device { id: string; name: string; group: string; appliedVersio
 export interface NmsEvent {
   id: string; timestamp: string; type: EventType; deviceId: string; connectionId: string;
   source: string; sourcePort: number; destination: string; destinationPort: number;
+  sourceGeo?: EndpointGeo; destinationGeo?: EndpointGeo;
   protocol: 'TCP' | 'UDP'; application: string; result: EventResult;
   mechanism: 'firewall' | 'ips' | 'antivirus' | 'url' | 'none';
   ruleId: string; policyVersion: number; ruleSnapshot: Rule;
