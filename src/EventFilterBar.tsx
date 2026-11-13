@@ -13,6 +13,7 @@ import type { Device, EventFilters, Rule } from '../shared/types';
 import { activeFilterFields, applyFilterField, removeFilterField, resetEventFilters, type FilterField } from '../shared/filter-controls';
 import { calendarDate, utcDate, initialRange, displayDate, type DateRange } from './Filters';
 import { label } from './view-types';
+import { EventSearch } from './EventSearch';
 import './event-filters.css';
 
 type Props = {
@@ -21,6 +22,10 @@ type Props = {
   devices: Device[];
   rules: Rule[];
   onChange: (filters: EventFilters) => void;
+  runId: string;
+  searchResetToken: number;
+  onSearchChange: (query: string) => void;
+  onSearchReset: () => void;
 };
 const fieldNames: Record<FilterField, string> = {
   types: 'Тип события', source: 'Источник', destination: 'Назначение',
@@ -35,7 +40,8 @@ const option = (value: string) => ({ value, label: label(value) });
 // Keep dropdowns inside the outer popup, outside its scrollable inner content.
 const popupContainer = (node: HTMLElement) => (node.closest('.event-filter-overlay') as HTMLElement) || document.body;
 
-export function EventFilterBar({ filters, base, devices, rules, onChange }: Props) {
+export function EventFilterBar({ filters, base, devices, rules, onChange, runId, searchResetToken, onSearchChange, onSearchReset }: Props) {
+  const [hasSearchDraft, setHasSearchDraft] = useState(false);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<FilterField | null>(null);
   const [field, setField] = useState<FilterField>('types');
@@ -125,6 +131,7 @@ export function EventFilterBar({ filters, base, devices, rules, onChange }: Prop
   </form>;
 
   return <div className="event-filter-bar" ref={rootRef} role="region" aria-label="Фильтры событий">
+    <EventSearch filters={filters} runId={runId} resetToken={searchResetToken} onChange={onSearchChange} onDraftChange={setHasSearchDraft}/>
     <div className="event-filter-tokens">
       {active.length > 1 && <Tooltip text="Все условия должны выполняться одновременно (И). Значения внутри одного условия объединяются через ИЛИ."><Text type="BTR4" color="secondary">И</Text></Tooltip>}
       {active.map(key => <Tag key={key} mode="neutral" size="medium" outlined interactive closable
@@ -139,6 +146,6 @@ export function EventFilterBar({ filters, base, devices, rules, onChange }: Prop
         <Button data-add-event-filter mode="tertiary" size="small" iconBefore={<Filter />} aria-haspopup="dialog" aria-expanded={open}>Добавить фильтр</Button>
       </Popover>
     </div>
-    {!!active.length && <Button mode="tertiary" size="small" onClick={() => { close(); onChange(resetEventFilters(base)); }}>Сбросить</Button>}
+    {(!!active.length || !!filters.endpointSearch || hasSearchDraft) && <Button mode="tertiary" size="small" onClick={() => { close(); onSearchReset(); onChange(resetEventFilters(base)); }}>Сбросить</Button>}
   </div>;
 }

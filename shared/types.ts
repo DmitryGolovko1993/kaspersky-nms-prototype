@@ -22,7 +22,7 @@ export interface NmsEvent {
 }
 export interface EventFilters {
   from?: string; to?: string; deviceIds?: string[]; types?: EventType[];
-  source?: string; destination?: string; applications?: string[];
+  source?: string; destination?: string; endpointSearch?: string; applications?: string[];
   results?: EventResult[]; ruleIds?: string[]; severities?: (Severity | 'none')[];
   detection?: string; urlCategories?: string[];
 }

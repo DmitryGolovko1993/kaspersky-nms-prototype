@@ -1,0 +1,130 @@
+{
+  "timestamp": "2026-11-13T10:14:19.203Z",
+  "releaseVersion": "0.8.0",
+  "environment": {
+    "os": "win32",
+    "osRelease": "10.0.26300",
+    "arch": "x64",
+    "cpu": "Intel(R) Core(TM) i9-14900K",
+    "logicalProcessors": 32,
+    "memoryGiB": 48,
+    "node": "v24.22.1",
+    "browser": null
+  },
+  "processRestart": {
+    "passed": true,
+    "details": "Two separate Node child processes: save/apply in first; reset and prior diagnostics in second; F5 not simulated"
+  },
+  "dataset": {
+    "events": 10000,
+    "rules": 100,
+    "devices": 3
+  },
+  "measurementScope": "Loopback HTTP roundtrip and payload decoding after server ready; does not measure browser rendering or user interaction",
+  "metrics": {
+    "mainScreenPayload": {
+      "samplesMs": [
+        24.4,
+        17.39,
+        17.48,
+        16.84,
+        16.95,
+        16.87,
+        16.92,
+        17.03,
+        17.95,
+        16.77
+      ],
+      "medianMs": 16.99,
+      "maximumMs": 24.4,
+      "targetMs": 3000,
+      "underTarget": 10
+    },
+    "filter": {
+      "samplesMs": [
+        2.01,
+        1.4,
+        1.44,
+        1.42,
+        1.39,
+        1.21,
+        1.22,
+        1.22,
+        1.26,
+        1.33
+      ],
+      "medianMs": 1.36,
+      "maximumMs": 2.01,
+      "targetMs": 1000,
+      "underTarget": 10
+    },
+    "page": {
+      "samplesMs": [
+        11.35,
+        11.06,
+        10.8,
+        10.98,
+        11.05,
+        11.11,
+        10.93,
+        10.99,
+        11.07,
+        11.02
+      ],
+      "medianMs": 11.04,
+      "maximumMs": 11.35,
+      "targetMs": 1000,
+      "underTarget": 10
+    },
+    "card": {
+      "samplesMs": [
+        0.85,
+        0.61,
+        0.58,
+        0.63,
+        0.59,
+        0.5,
+        0.49,
+        0.53,
+        0.53,
+        0.51
+      ],
+      "medianMs": 0.55,
+      "maximumMs": 0.85,
+      "targetMs": 1000,
+      "underTarget": 10
+    },
+    "csv10000": {
+      "samplesMs": [
+        44.01,
+        44.19,
+        44.31,
+        40.85,
+        39.77,
+        39.56,
+        40.14,
+        39.38,
+        40.26,
+        40.45
+      ],
+      "medianMs": 40.36,
+      "maximumMs": 44.31,
+      "targetMs": 3000,
+      "underTarget": 10
+    }
+  },
+  "assets": {
+    "externalResourceReferences": [],
+    "scope": "Static HTML/CSS and literal network calls; not a browser network trace",
+    "flagAssets": [
+      "us",
+      "de",
+      "gb",
+      "fr",
+      "nl",
+      "jp"
+    ],
+    "flagScope": "Six local SVGs fetched over HTTP; country metadata on conn-000001 checked; hover rendering not tested"
+  },
+  "browserAcceptance": "UNVERIFIED"
+}

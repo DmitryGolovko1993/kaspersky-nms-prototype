@@ -34,6 +34,8 @@ test('single-field apply preserves drilldown period, devices and unrelated condi
   assert.deepEqual(applyFilterField(drill, 'source', ' 10.20.0.0/16 ').value, {...drill,source:'10.20.0.0/16'});
   assert.deepEqual(applyFilterField(drill, 'period', {from:DEMO_START,to:DEMO_END}).value, {...drill,from:DEMO_START,to:DEMO_END});
   assert.deepEqual(applyFilterField(drill, 'deviceIds', ['ngfw-2']).value, {...drill,deviceIds:['ngfw-2']});
+  assert.deepEqual(applyFilterField({...drill,endpointSearch:'10.20.'}, 'results', ['blocked']).value,
+    {...drill,endpointSearch:'10.20.',results:['blocked']});
 });
 
 test('removing one condition and resetting restore global context without losing unrelated filters or aliasing arrays', () => {
@@ -53,6 +55,8 @@ test('removing one condition and resetting restore global context without losing
   assert.deepEqual(reset, base);
   assert.notEqual(reset.deviceIds, base.deviceIds);
   assert.deepEqual(resetEventFilters({}), {});
+  assert.deepEqual(resetEventFilters({...base,endpointSearch:'10.20.'}), base);
+  assert.deepEqual(removeFilterField({...current,endpointSearch:'10.20.'}, 'source', base), {...removed,endpointSearch:'10.20.'});
 });
 
 test('empty, unsupported and invalid edits fail explicitly; full merged filter validation is retained', () => {

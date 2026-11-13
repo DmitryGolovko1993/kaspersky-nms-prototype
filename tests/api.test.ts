@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApplication } from '../server/app.js';
+import { createFixtures } from '../shared/fixtures.js';
 import { STORY_ADMIN_EVENT, STORY_SOC_EVENT, type NmsEvent, type DomainState } from '../shared/types.js';
 
 async function withApi(run: (request: (path: string, method?: string, body?: unknown) => Promise<{status:number;body:any;requestId:string|null}>) => Promise<void>,options:{fullDataset?:boolean;deploymentDelayMs?:number}={}) {
@@ -24,6 +25,54 @@ async function withApi(run: (request: (path: string, method?: string, body?: unk
     rmSync(directory,{recursive:true,force:true});
   }
 }
+
+test('HTTP endpoint search is applied before pagination, shared by CSV and persisted without changing analytics context',async()=>{
+  await withApi(async request=>{
+    const initial=(await request('/api/state')).body;
+    const filters={...initial.ui.filters,endpointSearch:'  192.0.2.1  ',source:'10.20.0.0/16',types:['connection'],deviceIds:['ngfw-1']};
+    const saved=await request('/api/ui','PATCH',{screen:'events',filters,page:1,sort:'asc'});
+    assert.equal(saved.status,200);
+    assert.equal(saved.body.ui.filters.endpointSearch,'192.0.2.1');
+    assert.deepEqual(saved.body.ui.analyticsFilters,initial.ui.analyticsFilters);
+    const expected=createFixtures(true).events.filter(event=>event.type==='connection'&&event.deviceId==='ngfw-1'&&
+      (event.source.includes('192.0.2.1')||event.destination.includes('192.0.2.1')))
+      .sort((a,b)=>a.timestamp.localeCompare(b.timestamp)||a.id.localeCompare(b.id));
+    assert.ok(expected.length>50);
+    const query=encodeURIComponent(JSON.stringify(filters));
+    const collected:NmsEvent[]=[];
+    for(let page=1;page<=Math.ceil(expected.length/50);page++){
+      const response=await request(`/api/events?filters=${query}&page=${page}&sort=asc`);
+      assert.equal(response.status,200);
+      assert.equal(response.body.total,expected.length);
+      assert.equal(response.body.page,page);
+      assert.equal(response.body.items.length,Math.min(50,expected.length-(page-1)*50));
+      collected.push(...response.body.items);
+    }
+    assert.deepEqual(collected.map(event=>event.id),expected.map(event=>event.id));
+    const persisted=await request('/api/events');
+    assert.equal(persisted.body.total,expected.length);
+    assert.deepEqual(persisted.body.items.map((event:NmsEvent)=>event.id),expected.slice(0,50).map(event=>event.id));
+    for(const path of [`/api/events.csv?filters=${query}&sort=asc`,'/api/events.csv?sort=asc']){
+      const response=await request(path);
+      assert.equal(response.status,200);
+      const lines=(response.body as string).trimEnd().split('\r\n').slice(1);
+      assert.deepEqual(lines.map(line=>/^"([^"]+)";/.exec(line)?.[1]),expected.map(event=>event.id));
+    }
+    const absent=await request(`/api/events?filters=${encodeURIComponent(JSON.stringify({endpointSearch:'203.0.113.'}))}`);
+    assert.equal(absent.body.total,0);
+    assert.deepEqual(absent.body.items,[]);
+    const invalid=encodeURIComponent(JSON.stringify({endpointSearch:['192.0.2.1']}));
+    assert.equal((await request(`/api/events?filters=${invalid}`)).status,400);
+    assert.equal((await request(`/api/events.csv?filters=${invalid}`)).status,400);
+    assert.equal((await request('/api/ui','PATCH',{filters:{endpointSearch:null}})).status,400);
+    assert.equal((await request('/api/state')).body.ui.filters.endpointSearch,'192.0.2.1');
+    const cleared=await request('/api/ui','PATCH',{filters:{...saved.body.ui.filters,endpointSearch:'  '}});
+    assert.equal(cleared.status,200);
+    assert.equal(cleared.body.ui.filters.endpointSearch,undefined);
+    assert.deepEqual(cleared.body.ui.analyticsFilters,initial.ui.analyticsFilters);
+    assert.ok((await request('/api/events')).body.total>expected.length);
+  },{fullDataset:true});
+});
 
 test('HTTP SOC story preserves rule/IPS distinction and blocks mutation',async()=>{
   await withApi(async request=>{

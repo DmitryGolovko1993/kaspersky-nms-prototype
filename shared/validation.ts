@@ -42,6 +42,12 @@ export function validateFilters(input: unknown): {value?: EventFilters; errors: 
   const data = input as Record<string, unknown>, result: Record<string, unknown> = {};
   const enums: Record<string, string[] | null> = {deviceIds:['ngfw-1','ngfw-2','ngfw-3'], types:['connection','ips','antivirus','url'], applications:null, results:['allowed','blocked','detected'], ruleIds:null, severities:['critical','high','medium','low','none'], urlCategories:null};
   for (const [key, value] of Object.entries(data)) {
+    if (key === 'endpointSearch') {
+      if (value === undefined) continue;
+      if (typeof value !== 'string' || value.trim().length > 100) errors[key] = 'Введите поисковый запрос до 100 символов.';
+      else if (value.trim()) result[key] = value.trim();
+      continue;
+    }
     if (value === undefined || value === '' || value === null) continue;
     if (key === 'from' || key === 'to') {
       if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) errors[key] = 'Укажите корректное время.';

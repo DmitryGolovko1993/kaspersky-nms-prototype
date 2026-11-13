@@ -7,6 +7,7 @@ export function filterEvents(events: readonly NmsEvent[], filters: EventFilters 
     (!filters.from || event.timestamp >= filters.from) && (!filters.to || event.timestamp < filters.to)
     && oneOf(filters.deviceIds,event.deviceId) && oneOf(filters.types,event.type)
     && (!filters.source || addressMatches(event.source,filters.source)) && (!filters.destination || addressMatches(event.destination,filters.destination))
+    && (!filters.endpointSearch || event.source.includes(filters.endpointSearch) || event.destination.includes(filters.endpointSearch))
     && oneOf(filters.applications,event.application) && oneOf(filters.results,event.result) && oneOf(filters.ruleIds,event.ruleId)
     && oneOf(filters.severities,event.severity ?? 'none') && (!filters.detection || (event.detection ?? '').toLocaleLowerCase('ru').includes(filters.detection.toLocaleLowerCase('ru')))
     && (!filters.urlCategories?.length || (event.urlCategory !== undefined && filters.urlCategories.includes(event.urlCategory)))
