@@ -21,4 +21,4 @@ The extraction serializes the original React SVG components without changing
 their artwork. Each SVG is loaded as its own local image so the package's
 repeated gradient/mask IDs cannot collide between flag instances. No external
 image service or geographic lookup is used. The application labels country
-assignments as demonstration data; private and unknown addresses have no flag.
+assignments as demonstration data, including explicitly labeled private addresses. Addresses without country metadata have no flag.

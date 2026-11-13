@@ -15,10 +15,11 @@ export function createFixtures(fullDataset = false): {policy: Policy; devices: D
   const start = Date.parse(DEMO_START), span = Date.parse(DEMO_END) - start;
   const connections: NmsEvent[] = Array.from({length:count}, (_, index) => {
     const rule = rules[index % ruleCount];
-    // TEST-NET addresses retain explicit demo labels; this is not GeoIP data.
+    // Both private and TEST-NET endpoints carry explicit demo labels, not GeoIP.
+    const sourceGeo: EndpointGeo = {countryCode:demoCountries[Number(rule.source.split('.')[2]) % demoCountries.length],source:'demo'};
     const destinationGeo: EndpointGeo = {countryCode:demoCountries[(Number(rule.destination.split('.')[3]) - 1) % demoCountries.length],source:'demo'};
     const timestamp = index === 0 ? '2026-11-12T08:30:00.000Z' : index === 1 ? '2026-11-12T08:20:00.000Z' : new Date(start + Math.floor(random() * (span - 2000))).toISOString();
-    return {id:id('conn',index+1),timestamp,type:'connection',deviceId:devices[index % 3].id,connectionId:id('conn',index+1),source:rule.source,sourcePort:49152 + index % 16000,destination:rule.destination,destinationPort:rule.port!,destinationGeo,protocol:rule.protocol as 'TCP'|'UDP',application:rule.port === 53 ? 'DNS' : 'HTTPS',result:rule.action === 'deny' ? 'blocked' : 'allowed',mechanism:rule.action === 'deny' ? 'firewall' : 'none',ruleId:rule.id,policyVersion:1,ruleSnapshot:structuredClone(rule),severity:null};
+    return {id:id('conn',index+1),timestamp,type:'connection',deviceId:devices[index % 3].id,connectionId:id('conn',index+1),source:rule.source,sourcePort:49152 + index % 16000,sourceGeo,destination:rule.destination,destinationPort:rule.port!,destinationGeo,protocol:rule.protocol as 'TCP'|'UDP',application:rule.port === 53 ? 'DNS' : 'HTTPS',result:rule.action === 'deny' ? 'blocked' : 'allowed',mechanism:rule.action === 'deny' ? 'firewall' : 'none',ruleId:rule.id,policyVersion:1,ruleSnapshot:structuredClone(rule),severity:null};
   });
   // Content inspection stories use HTTPS; DNS/UDP records stay connection-only.
   const eligible = connections.filter(event => event.ruleSnapshot.action === 'allow' && event.protocol === 'TCP');

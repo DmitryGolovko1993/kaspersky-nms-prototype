@@ -96,7 +96,7 @@ try{
   const eventPage=await second.request('/api/events?filters={}');
   assert.equal(eventPage.total,10000);
   const countryEvent=await second.request('/api/events/conn-000001');
-  assert.equal(countryEvent.sourceGeo,undefined);
+  assert.deepEqual(countryEvent.sourceGeo,{countryCode:'DE',source:'demo'});
   assert.deepEqual(countryEvent.destinationGeo,{countryCode:'US',source:'demo'});
   const flagAssets=[];
   for(const code of ['us','de','gb','fr','nl','jp']){
