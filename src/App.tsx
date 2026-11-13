@@ -22,7 +22,7 @@ export default function App(){
   const [dashboard,setDashboard]=useState<Dashboard|null>(null),[events,setEvents]=useState<EventPage|null>(null),[loading,setLoading]=useState(false);
   const [selected,setSelected]=useState<NmsEvent|null>(null),[editor,setEditor]=useState<Rule|null>(null),[original,setOriginal]=useState<Rule|null>(null);
   const [saveError,setSaveError]=useState<ErrorInfo|null>(null),[busy,setBusy]=useState(false),[showApply,setShowApply]=useState(false),[release,setRelease]=useState<any>(null),[toast,setToast]=useState('');
-  const [search,setSearch]=useState(''),[showFilters,setShowFilters]=useState(false),[reload,setReload]=useState(0);
+  const [search,setSearch]=useState(''),[reload,setReload]=useState(0);
   const sequence=useRef(0),eventSequence=useRef(0),uiQueue=useRef(Promise.resolve()),current=useRef<State|null>(null),run=useRef(''),uiEpoch=useRef(0);
   current.current=state;
   const [confirmLeave,setConfirmLeave]=useState<(()=>void)|null>(null);
@@ -66,7 +66,7 @@ export default function App(){
     request<Dashboard|EventPage>(`${endpoint}?${query}`).then(data=>{if(sequence.current!==seq)return;if(ui.screen==='dashboards')setDashboard(data as Dashboard);else setEvents(data as EventPage);}).catch(e=>{if(sequence.current===seq)setError(e as ErrorInfo);}).finally(()=>{if(sequence.current===seq){setLoading(false);void uiQueue.current.then(()=>loadState());}});
     return()=>{sequence.current++;};
   },[ui?.screen,ui?.tab,filterKey,analyticsKey,ui?.page,ui?.sort,reload]);
-  function drill(filters:Filters){closeEvent();setShowFilters(false);void persist({screen:'events',filters,page:1});}
+  function drill(filters:Filters){closeEvent();void persist({screen:'events',filters,page:1});}
   function changeGlobal(patch:Filters){if(!ui)return;const analyticsFilters={...ui.analyticsFilters,...patch};if(!analyticsFilters.deviceIds?.length)delete analyticsFilters.deviceIds;const filters={...ui.filters,...analyticsFilters};if(!analyticsFilters.deviceIds?.length)delete filters.deviceIds;void persist({analyticsFilters,filters,page:1});}
   function openRule(rule:Rule){eventSequence.current++;setEditor({...rule});setOriginal({...rule});setSaveError(null);}
   async function saveRule(){
@@ -81,10 +81,10 @@ export default function App(){
   async function retryDeployment(){if(!state?.operation||busy||state.ui.role!=='admin'||state.operation.version!==state.policy.version||isRunning(state))return;setBusy(true);setError(null);try{await uiQueue.current;const next=await request<State>(`/api/deploy/${encodeURIComponent(state.operation.id)}/retry`,{method:'POST',body:'{}'});setState(next);setToast('Повтор запущен только для неуспешных устройств той же операции.');}catch(e){setError(e as ErrorInfo);}finally{setBusy(false);}}
   function reloadRule(){if(!editor)return;const ruleId=editor.id;leave(()=>{void loadState().then(next=>{const rule=next?.policy.rules.find(r=>r.id===ruleId);if(rule)openRule(rule);});});}
   async function download(path:string,filename:string){try{const res=await fetch(path);if(!res.ok){const data=await res.json();throw {message:data.message||data.error?.message||data.error||'Не удалось скачать файл.',requestId:data.requestId};}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setError(e instanceof TypeError?{message:'Нет связи с локальным сервером. Запустите приложение и повторите скачивание. Диагностика на диске указана в README.'}:e as ErrorInfo);}}
-  return <Workspace state={state} fatal={fatal} error={error} dashboard={dashboard} events={events} loading={loading} selected={selected} editor={editor} saveError={saveError} busy={busy} showApply={showApply} release={release} toast={toast} search={search} showFilters={showFilters} confirmLeave={confirmLeave}
+  return <Workspace state={state} fatal={fatal} error={error} dashboard={dashboard} events={events} loading={loading} selected={selected} editor={editor} saveError={saveError} busy={busy} showApply={showApply} release={release} toast={toast} search={search} confirmLeave={confirmLeave}
     loadState={loadState} persist={persist} navigate={navigate} onRole={role=>leave(()=>{void persist({role});})} changeGlobal={changeGlobal} drill={drill} openRule={openRule}
     openEvent={openEvent} closeEvent={closeEvent}
     edit={setEditor} closeEditor={()=>leave(()=>{})} saveRule={()=>void saveRule()} reloadRule={reloadRule} deploy={()=>void deploy()} retryDeployment={()=>void retryDeployment()} chooseScenario={scenario=>void chooseScenario(scenario)}
-    setSearch={setSearch} setShowFilters={setShowFilters} setShowApply={setShowApply} clearToast={()=>setToast('')} refresh={()=>setReload(value=>value+1)}
+    setSearch={setSearch} setShowApply={setShowApply} clearToast={()=>setToast('')} refresh={()=>setReload(value=>value+1)}
     showRelease={()=>{void request('/api/release').then(setRelease).catch(e=>setError(e as ErrorInfo));}} closeRelease={()=>setRelease(null)} download={(path,name)=>void download(path,name)} cancelLeave={()=>setConfirmLeave(null)}/>;
 }

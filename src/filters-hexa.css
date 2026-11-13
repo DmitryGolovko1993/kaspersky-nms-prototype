@@ -1,13 +1,16 @@
-.hexa-analytics-context{display:grid;gap:16px;margin:0 0 24px}
-.hexa-context-fields{display:grid;grid-template-columns:minmax(220px,280px) minmax(260px,1fr) auto;align-items:end;gap:20px}
+.hexa-analytics-context{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:0;min-width:0}
+.hexa-context-control{display:flex;align-items:center;gap:8px;min-width:0}
+.hexa-context-control>label{flex-shrink:0}
+.hexa-context-period{width:180px}
+.hexa-context-devices{width:220px}
+.hexa-context-summary{white-space:nowrap}
+.hexa-period-editor{display:flex;flex-direction:column;gap:12px;min-width:0}
+.hexa-period-actions{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.hexa-period-popover .ant-popover-inner{max-width:calc(100vw - 32px)}
+.hexa-period-popover .ant-popover-inner-content{white-space:normal}
 .hexa-filter-field{display:flex;flex-direction:column;gap:8px;min-width:0}
 .hexa-filter-field>label{font-weight:500}
-.hexa-context-caption{display:flex;flex-direction:column;gap:4px;padding-bottom:4px}
-.hexa-context-caption>span,.hexa-secondary-text,.hexa-filter-field>small{color:var(--fg--neutral--secondary)}
-.hexa-range-summary,.hexa-form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.hexa-custom-period{display:grid;grid-template-columns:minmax(400px,1fr) auto;align-items:end;gap:16px}
-.hexa-filter-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:24px 0}
-.hexa-full-width{grid-column:1/-1}
+.hexa-secondary-text{color:var(--fg--neutral--secondary)}
 .hexa-stack{display:flex;flex-direction:column;gap:16px}
 .hexa-stack p{margin:0}
 .hexa-demo-controls{min-width:0}
@@ -22,5 +25,5 @@
 .hexa-alert-action{margin-top:12px}
 .hexa-retry-row{display:flex;align-items:center;justify-content:space-between;gap:24px}
 .hexa-retry-row p{margin-top:8px}
-@media(max-width:1200px){.hexa-context-fields{grid-template-columns:minmax(220px,1fr) minmax(260px,1fr)}.hexa-context-caption{grid-column:1/-1}.hexa-filter-editor{grid-template-columns:repeat(2,minmax(0,1fr))}.hexa-device-version{align-items:flex-start;flex-direction:column}}
-@media(max-width:850px){.hexa-context-fields,.hexa-custom-period,.hexa-filter-editor,.hexa-device-grid{grid-template-columns:1fr}.hexa-retry-row{align-items:flex-start;flex-direction:column}}
+@media(max-width:1200px){.hexa-device-version{align-items:flex-start;flex-direction:column}}
+@media(max-width:850px){.hexa-device-grid{grid-template-columns:1fr}.hexa-retry-row{align-items:flex-start;flex-direction:column}.hexa-context-summary{white-space:normal}}

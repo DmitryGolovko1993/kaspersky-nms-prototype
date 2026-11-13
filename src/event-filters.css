@@ -1,0 +1,9 @@
+.event-filter-bar { display:flex; align-items:flex-start; justify-content:space-between; gap:8px 12px; padding:0 0 12px; min-width:0; }
+.event-filter-tokens { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:32px; min-width:0; }
+.event-filter-bar > button { flex-shrink:0; }
+.event-filter-popover { display:flex; flex-direction:column; gap:10px; width:100%; max-width:calc(100vw - 56px); }
+.event-filter-overlay .ant-popover-inner { max-width:calc(100vw - 32px); }
+.event-filter-overlay .ant-popover-inner-content { white-space:normal; }
+.event-filter-popover > .ant-select,.event-filter-popover > .ant-picker { width:100%; }
+.event-filter-popover-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding-top:4px; }
+@media(max-width:700px) { .event-filter-bar { flex-wrap:wrap; } }

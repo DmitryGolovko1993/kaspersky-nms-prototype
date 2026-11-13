@@ -14,7 +14,7 @@
 .page-title-row h1{margin:6px 0 0}.section-title h3,.section-toolbar h2{margin:0}.page-title-actions{flex-shrink:0}
 .section-toolbar{margin-bottom:16px}.section-toolbar:last-child{margin-bottom:0}
 .toolbar-actions{flex-wrap:wrap;justify-content:flex-end}.toolbar-actions>div{min-width:176px}
-.journal-card{min-width:0}.filter-chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.journal-card{min-width:0}
 .history-note{margin-top:0}.loading-card{min-height:420px}.rule-search{max-width:320px}
 .mono{font-family:var(--text--mtr3--font-family);font-variant-numeric:tabular-nums}
 .modal-stack{display:flex;flex-direction:column;gap:20px}.details-grid,.form-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}

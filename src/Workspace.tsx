@@ -3,7 +3,6 @@ import { Alert } from '@kaspersky/hexa-ui/alert';
 import { Badge } from '@kaspersky/hexa-ui/badge';
 import { Button } from '@kaspersky/hexa-ui/button';
 import { Card } from '@kaspersky/hexa-ui/card';
-import { Chip } from '@kaspersky/hexa-ui/chip';
 import { H1, H2, H3, Text } from '@kaspersky/hexa-ui/typography';
 import { Loader } from '@kaspersky/hexa-ui/loader';
 import { Menu } from '@kaspersky/hexa-ui/menu';
@@ -13,16 +12,17 @@ import { Status } from '@kaspersky/hexa-ui/status';
 import { Table } from '@kaspersky/hexa-ui/table';
 import { Tabs } from '@kaspersky/hexa-ui/tabs';
 import { Textbox } from '@kaspersky/hexa-ui/input';
-import { Analytics, Download, Filter, Search, Server, Settings, Shield, KasperskyShorthand, ActivityMonitor } from '@kaspersky/hexa-ui-icons/16';
+import { Analytics, Download, Search, Server, Settings, Shield, KasperskyShorthand, ActivityMonitor } from '@kaspersky/hexa-ui-icons/16';
 import type { TableColumn } from '@kaspersky/hexa-ui/src/table';
 import type { DashboardData, EventFilters, EventPage, NmsEvent, Rule, Scenario, UiState } from '../shared/types';
 import { DEMO_END, DEMO_START } from '../shared/types';
-import { AnalyticsContext, FilterEditor, incompatibleFilters } from './Filters';
+import { AnalyticsContext, incompatibleFilters } from './Filters';
+import { EventFilterBar } from './EventFilterBar';
 import { DemoControls, DeploymentPanel, scenarioLabels } from './Demonstration';
 import { Dashboards } from './Dashboards';
 import { EventJournal } from './EventJournal';
 import { EventDetails } from './EventDetails';
-import { label, number, time, type ErrorInfo, type State } from './view-types';
+import { label, number, type ErrorInfo, type State } from './view-types';
 
 // Hexa Modal renders its content prop; adapt nested JSX without replacing the component.
 function Modal({children,...props}:ComponentProps<typeof HexaModal>) {
@@ -37,14 +37,13 @@ function EventStatus({value}:{value:string|null}){
 }
 type Props={
   state:State|null;fatal:ErrorInfo|null;error:ErrorInfo|null;dashboard:DashboardData|null;events:EventPage|null;loading:boolean;
-  selected:NmsEvent|null;editor:Rule|null;saveError:ErrorInfo|null;busy:boolean;showApply:boolean;release:any;toast:string;search:string;showFilters:boolean;confirmLeave:(()=>void)|null;
+  selected:NmsEvent|null;editor:Rule|null;saveError:ErrorInfo|null;busy:boolean;showApply:boolean;release:any;toast:string;search:string;confirmLeave:(()=>void)|null;
   loadState:()=>unknown;persist:(patch:Partial<UiState>)=>unknown;navigate:(screen:UiState['screen'])=>void;onRole:(role:UiState['role'])=>void;
   changeGlobal:(patch:EventFilters)=>void;drill:(filters:EventFilters)=>void;openRule:(rule:Rule)=>void;openEvent:(id:string)=>void;closeEvent:()=>void;
   edit:(rule:Rule)=>void;closeEditor:()=>void;saveRule:()=>void;reloadRule:()=>void;deploy:()=>void;retryDeployment:()=>void;chooseScenario:(scenario:Scenario)=>void;
-  setSearch:(value:string)=>void;setShowFilters:(value:boolean)=>void;setShowApply:(value:boolean)=>void;clearToast:()=>void;refresh:()=>void;
+  setSearch:(value:string)=>void;setShowApply:(value:boolean)=>void;clearToast:()=>void;refresh:()=>void;
   showRelease:()=>void;closeRelease:()=>void;download:(url:string,name:string)=>void;cancelLeave:()=>void;
 };
-const filterNames:Record<string,string>={from:'С',to:'До',deviceIds:'NGFW',types:'Тип',source:'Источник',destination:'Назначение',applications:'Приложение',results:'Результат',ruleIds:'Правило',severities:'Опасность',detection:'Обнаружение',urlCategories:'Категория URL'};
 
 export function Workspace(p:Props){
   if(!p.state)return <div className="boot"><KasperskyShorthand/><H1>Kaspersky NMS</H1>{p.fatal?<ErrorBox error={p.fatal} retry={()=>p.loadState()}/>:<Loader spinning tip="Подготовка демонстрационной среды"/>}</div>;
@@ -63,9 +62,9 @@ export function Workspace(p:Props){
     {p.toast&&<Alert mode="success" closable onClose={p.clearToast}>{p.toast}</Alert>}
     {ui.screen!=='demo'&&<AnalyticsContext filters={global} devices={s.devices} onChange={p.changeGlobal}/>}
     {ui.screen==='dashboards'&&<><Tabs activeKey={ui.tab} onChange={value=>{p.persist({tab:value as UiState['tab']});}}><Tabs.TabPane key="security" tab="Безопасность"/><Tabs.TabPane key="traffic" tab="Трафик и правила"/></Tabs>{p.error?<ErrorBox error={p.error} retry={p.refresh}/>:p.loading?<Card className="loading-card"><Loader spinning centered tip="Обновляем показатели"/></Card>:p.dashboard&&<Dashboards data={p.dashboard} tab={ui.tab} global={global} onDrill={p.drill}/>}<Text color="secondary" className="history-note">Исторические события не меняются после редактирования или применения политики.</Text></>}
-    {ui.screen==='events'&&<><Card className="journal-card"><div className="section-toolbar"><div className="section-title"><H3>События</H3><Badge mode="neutral" text={p.error?'—':p.loading?'…':number(p.events?.total||0)}/></div><div className="toolbar-actions"><Select aria-label="Порядок событий" value={ui.sort} options={[{value:'desc',label:'Сначала новые'},{value:'asc',label:'Сначала ранние'}]} onChange={value=>p.persist({sort:value as UiState['sort'],page:1})}/><Button mode="secondary" iconBefore={<Filter/>} onClick={()=>p.setShowFilters(!p.showFilters)}>Фильтры</Button><Button mode="secondary" iconBefore={<Download/>} disabled={p.loading||!!p.error||!p.events?.total} onClick={()=>p.download(`/api/events.csv?${new URLSearchParams({filters:JSON.stringify(ui.filters),sort:ui.sort})}`,'nms-events.csv')}>Экспорт CSV</Button></div></div>
-    <div className="filter-chips">{Object.entries(ui.filters).filter(([,value])=>value!==undefined&&value!==''&&(!Array.isArray(value)||value.length)).map(([key,value])=><Chip key={key} label={`${filterNames[key]||key}: ${Array.isArray(value)?value.map(label).join(', '):key==='from'||key==='to'?time(String(value)):String(value)}`} onClose={()=>{const next={...ui.filters};delete next[key as keyof EventFilters];p.persist({filters:next,page:1});}}/>)}<Button mode="tertiary" size="small" onClick={()=>p.persist({filters:{...global},page:1})}>Сбросить локальные фильтры</Button></div>
-    {p.showFilters&&<FilterEditor key={JSON.stringify(ui.filters)} initial={ui.filters} rules={s.policy.rules} onApply={filters=>{p.persist({filters,page:1});p.setShowFilters(false);}} onClose={()=>p.setShowFilters(false)}/>}{incompatibleFilters(ui.filters).length>0&&<Alert mode="warning">{incompatibleFilters(ui.filters).join(' ')}</Alert>}
+    {ui.screen==='events'&&<><Card className="journal-card"><div className="section-toolbar"><div className="section-title"><H3>События</H3><Badge mode="neutral" text={p.error?'—':p.loading?'…':number(p.events?.total||0)}/></div><div className="toolbar-actions"><Select aria-label="Порядок событий" value={ui.sort} options={[{value:'desc',label:'Сначала новые'},{value:'asc',label:'Сначала ранние'}]} onChange={value=>p.persist({sort:value as UiState['sort'],page:1})}/><Button mode="secondary" iconBefore={<Download/>} disabled={p.loading||!!p.error||!p.events?.total} onClick={()=>p.download(`/api/events.csv?${new URLSearchParams({filters:JSON.stringify(ui.filters),sort:ui.sort})}`,'nms-events.csv')}>Экспорт CSV</Button></div></div>
+    <EventFilterBar filters={ui.filters} base={global} devices={s.devices} rules={s.policy.rules} onChange={filters=>p.persist({filters,page:1})}/>
+{incompatibleFilters(ui.filters).length>0&&<Alert mode="warning">{incompatibleFilters(ui.filters).join(' ')}</Alert>}
     {p.error?<ErrorBox error={p.error} retry={p.refresh}/>:<EventJournal events={p.events} devices={s.devices} loading={p.loading} page={ui.page} selectedId={p.selected?.id} onOpen={p.openEvent} onPage={page=>p.persist({page})}/>}</Card></>}
     {ui.screen==='rules'&&<><Card><div className="section-toolbar"><div><Text color="secondary">ОБЩАЯ ПОЛИТИКА</Text><H2>{s.policy.name}</H2><div className="inline-details"><Badge mode="neutral" text={`Версия ${s.policy.version}`}/><Status mode={applied?'positive':running?'inProgress':'medium'} label={running?'Применяется':applied?'Применена на всех устройствах':'Есть неприменённые изменения'}/></div></div><Button disabled={ui.role!=='admin'||running||applied} onClick={()=>p.setShowApply(true)}>Применить политику</Button></div></Card>{ui.role==='soc'&&<Alert mode="info">Режим просмотра. Сохранять и применять политику может администратор.</Alert>}<DeploymentPanel state={s} busy={p.busy} onRetry={p.retryDeployment} onApply={()=>p.setShowApply(true)}/>{p.error&&<ErrorBox error={p.error}/>}<Card><div className="section-toolbar"><div className="section-title"><H3>Правила</H3><Badge text={number(rules.length)} mode="neutral"/></div><Textbox className="rule-search" aria-label="Поиск правил" placeholder="Название, ID или адрес" prefix={<Search/>} value={p.search} onChange={p.setSearch}/></div><Table<Rule> rowKey="id" columns={ruleColumns} dataSource={rules} pagination={false} rowMode="compact" resizingMode="scroll" scroll={{x:1050}} emptyText="Правила не найдены"/></Card></>}
     {ui.screen==='demo'&&<>{p.error&&<ErrorBox error={p.error}/>}<DemoControls scenario={s.scenario} busy={p.busy} onChange={p.chooseScenario}/><div className="scenario-grid"><Card title={{value:'Исследование SOC'}}><Text>Разрешённое правилом соединение заблокировано IPS. Исследуйте событие и его историческое правило.</Text><Button mode="secondary" onClick={()=>p.persist({role:'soc',screen:'dashboards',tab:'security',analyticsFilters:{from:DEMO_START,to:DEMO_END},filters:{from:DEMO_START,to:DEMO_END},page:1})}>Открыть безопасность</Button></Card><Card title={{value:'Изменение политики'}}><Text>Найдите блокировку HTTPS, измените действие существующего правила и примените версию на трёх NGFW.</Text><Button mode="secondary" onClick={()=>p.persist({role:'admin',screen:'dashboards',tab:'traffic',analyticsFilters:{from:DEMO_START,to:DEMO_END},filters:{from:DEMO_START,to:DEMO_END},page:1})}>Открыть трафик и правила</Button></Card></div><Alert mode="info">Обновление страницы сохраняет состояние работающего процесса. Новый запуск сервера возвращает исходный набор. Интеграций с реальными NGFW нет.</Alert></>}
