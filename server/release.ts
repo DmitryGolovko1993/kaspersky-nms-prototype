@@ -4,9 +4,11 @@ export const projectRoot = fileURLToPath(new URL('../../', import.meta.url));
 export const releaseVersion: string = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
 export const release = {
   version: releaseVersion,
-  date: '2026-11-13',
-  title: `Прототип ${releaseVersion} · Поиск по адресам событий`,
+  date: '2026-12-07',
+  title: `Прототип ${releaseVersion} · Фильтры из ячеек событий`,
   features: [
+    'Контекстное меню Hexa UI по правому клику на значение любого столбца журнала',
+    'Добавление значения в множественный фильтр или явная замена IP/периода',
     'Поиск по полному IP или части адреса источника либо назначения',
     'Поиск по всей выборке с учётом фильтров, пагинации и CSV',
     'Автоматический поиск после ввода, Enter для немедленного применения и очистка поля',
@@ -31,6 +33,7 @@ export const release = {
     'Демонстрационная роль не является аутентификацией'
   ],
   history: [
+    { version: '0.8.0', features: ['Поиск по IP источника или назначения по всей выборке и CSV'] },
     { version: '0.7.0', features: ['Компактные фильтры событий по материалам FortiGate и контекст аналитики на Hexa UI'] },
     { version: '0.6.1', features: ['Демонстрационные флаги стран добавлены к локальным IP источников'] },
     { version: '0.6.0', features: ['Возвращена компактная таблица; добавлены флаги и подписи стран назначений'] },

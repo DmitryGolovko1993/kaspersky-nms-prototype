@@ -27,7 +27,7 @@ export function utcDate(local: Date | null | undefined): string | undefined {
   return new Date(Date.UTC(local.getFullYear(),local.getMonth(),local.getDate(),local.getHours(),local.getMinutes(),local.getSeconds()) - 3 * 3600_000).toISOString();
 }
 export const initialRange = (filters: EventFilters): DateRange => [calendarDate(filters.from || DEMO_START), calendarDate(filters.to || DEMO_END)];
-export const displayDate = (value: string) => new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
+export const displayDate = (value: string) => new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(value));
 const compactDate = (value: string) => new Intl.DateTimeFormat('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(value));
 
 export function incompatibleFilters(filters:EventFilters):string[] {

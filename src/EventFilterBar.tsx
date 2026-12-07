@@ -114,7 +114,7 @@ export function EventFilterBar({ filters, base, devices, rules, onChange, runId,
     <Select aria-label="Поле фильтра" value={field} disabled={!!editing} showSearch getPopupContainer={popupContainer}
       options={fields.map(key => ({ value: key, label: fieldNames[key] }))} onChange={next => loadField(next as FilterField)} />
     <Text type="BTR4" color="secondary">{operator}</Text>
-    {field === 'period' ? <RangePicker value={range} onChange={setRange} onDateValidationChange={setRangeValid} autoFocus showTime format="dd.MM.yyyy HH:mm" aria-label="Период событий, МСК"
+    {field === 'period' ? <RangePicker value={range} onChange={setRange} onDateValidationChange={setRangeValid} autoFocus showTime format="dd.MM.yyyy HH:mm:ss" aria-label="Период событий, МСК"
       validationStatus={Object.keys(errors).length ? 'error' : undefined} getPopupContainer={popupContainer} />
       : multiple ? <Select key={field} aria-label={`Значение: ${fieldNames[field]}`} mode={free ? 'tags' : 'multiple'} showSearch getPopupContainer={popupContainer} autoFocus allowClear tokenSeparators={free ? [','] : undefined}
         options={options} value={values} maxTagCount={3} placeholder={free ? 'Выберите или введите значение' : 'Выберите значения'}

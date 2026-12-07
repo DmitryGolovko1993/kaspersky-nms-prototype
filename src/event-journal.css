@@ -1,4 +1,6 @@
 .event-journal { min-width:0; }
+.event-filter-value { display:inline-block; max-width:100%; border-radius:4px; }
+.event-filter-value:focus-visible { outline:2px solid var(--color--emerald_600); outline-offset:2px; }
 .event-journal-row { cursor:pointer; }
 .nms-app--event-details .page-content { margin-right:var(--nms-event-panel-width,480px); }
 .nms-app--event-details .page-title-row,.nms-app--event-details .section-toolbar { flex-wrap:wrap; }

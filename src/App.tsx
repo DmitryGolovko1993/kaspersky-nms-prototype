@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { EventFilters as Filters, Rule, NmsEvent, UiState as UI, DashboardData as Dashboard, EventPage, Scenario } from '../shared/types';
 import { DEMO_END, DEMO_START } from '../shared/types';
 import { validateRule } from '../shared/validation';
+import { applyEventCellFilter, type EventCellField } from '../shared/event-cell-filter';
 import { Workspace } from './Workspace';
 import type {State, ErrorInfo} from './view-types';
 const globalFilters=(f:Filters):Filters=>({from:f.from||DEMO_START,to:f.to||DEMO_END,...(f.deviceIds?.length?{deviceIds:f.deviceIds}:{})});
@@ -69,6 +70,12 @@ export default function App(){
   },[ui?.screen,ui?.tab,filterKey,analyticsKey,ui?.page,ui?.sort,reload]);
   function drill(filters:Filters){closeEvent();resetEventSearch();void persist({screen:'events',filters,page:1});}
   function resetEventSearch(){setEventSearchReset(value=>value+1);}
+  function filterEventCell(event:NmsEvent,cell:EventCellField){
+    if(!current.current)return;
+    const result=applyEventCellFilter(current.current.ui.filters,event,cell);
+    if(!result.value){setError({message:'Не удалось добавить фильтр.',fields:result.errors});return;}
+    void persist({filters:result.value,page:1});
+  }
   function changeEventSearch(value:string){
     const latest=current.current;
     if(!latest||latest.ui.screen!=='events')return;
@@ -94,7 +101,7 @@ export default function App(){
   async function download(path:string,filename:string){try{const res=await fetch(path);if(!res.ok){const data=await res.json();throw {message:data.message||data.error?.message||data.error||'Не удалось скачать файл.',requestId:data.requestId};}const url=URL.createObjectURL(await res.blob());const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setError(e instanceof TypeError?{message:'Нет связи с локальным сервером. Запустите приложение и повторите скачивание. Диагностика на диске указана в README.'}:e as ErrorInfo);}}
   return <Workspace state={state} fatal={fatal} error={error} dashboard={dashboard} events={events} loading={loading} selected={selected} editor={editor} saveError={saveError} busy={busy} showApply={showApply} release={release} toast={toast} search={search} confirmLeave={confirmLeave}
     loadState={loadState} persist={persist} navigate={navigate} onRole={role=>leave(()=>{void persist({role});})} changeGlobal={changeGlobal} drill={drill} openRule={openRule}
-    openEvent={openEvent} closeEvent={closeEvent} eventSearchReset={eventSearchReset} resetEventSearch={resetEventSearch} changeEventSearch={changeEventSearch}
+    openEvent={openEvent} closeEvent={closeEvent} eventSearchReset={eventSearchReset} resetEventSearch={resetEventSearch} changeEventSearch={changeEventSearch} filterEventCell={filterEventCell}
     edit={setEditor} closeEditor={()=>leave(()=>{})} saveRule={()=>void saveRule()} reloadRule={reloadRule} deploy={()=>void deploy()} retryDeployment={()=>void retryDeployment()} chooseScenario={scenario=>void chooseScenario(scenario)}
     setSearch={setSearch} setShowApply={setShowApply} clearToast={()=>setToast('')} refresh={()=>setReload(value=>value+1)}
     showRelease={()=>{void request('/api/release').then(setRelease).catch(e=>setError(e as ErrorInfo));}} closeRelease={()=>setRelease(null)} download={(path,name)=>void download(path,name)} cancelLeave={()=>setConfirmLeave(null)}/>;
